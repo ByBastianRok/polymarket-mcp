@@ -1,0 +1,41 @@
+{
+  "name": "polymarket-mcp-server",
+  "version": "1.0.0",
+  "description": "Read-only MCP server for Polymarket (Gamma, CLOB, and Data APIs). No trading, no keys.",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "polymarket-mcp-server": "dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "tsx watch src/index.ts",
+    "test": "node --import tsx --test test/format.test.ts test/client.test.ts test/clobSdk.test.ts test/tools.test.ts test/paperFees.test.ts test/paperTools.test.ts test/arbMath.test.ts test/calibrationMath.test.ts",
+    "eval": "npm run build && node --import tsx --test test/evals.live.ts",
+    "inspector": "npm run build && npx @modelcontextprotocol/inspector node dist/index.js"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "keywords": [
+    "mcp",
+    "polymarket",
+    "prediction-markets",
+    "read-only"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.10.0",
+    "@polymarket/client": "0.8.1",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

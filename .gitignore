@@ -1,0 +1,17 @@
+node_modules/
+dist/
+*.log
+.env
+.DS_Store
+
+# Local paper-trading ledger (simulated bets — machine-local, not shared)
+data/
+
+# Claude Code machine-local settings (not shared)
+.claude/settings.local.json
+
+.env.*
+!.env.example
+.claude/
+CLAUDE.md
+PLAN.md
