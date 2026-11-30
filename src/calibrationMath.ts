@@ -3,6 +3,12 @@
  * X%, does the event happen X% of the time? All `prob` values are 0-1; `outcome` is 0 or 1.
  */
 
+import {
+  brierScore as scoreBrier,
+  calibrationCurve,
+  expectedCalibrationError,
+} from "forecast-calibration-kit";
+
 export const BUCKET_COUNT = 10;
 
 /** Which decile bucket a probability falls in (p=1.0 → bucket 9). */
@@ -31,37 +37,29 @@ export interface ReliabilityBin {
   observedFreq: number; // fraction that resolved to 1
 }
 
+const toSamples = (resolved: Resolved[]) => resolved.map(({ prob, outcome }) => ({ p: prob, outcome }));
+
 /** Group resolved forecasts by decile and compute predicted-vs-observed per bucket. */
 export function reliabilityCurve(resolved: Resolved[]): ReliabilityBin[] {
-  const bins = Array.from({ length: BUCKET_COUNT }, () => ({ sumP: 0, sumO: 0, n: 0 }));
-  for (const r of resolved) {
-    const b = bins[bucketIndex(r.prob)]!;
-    b.sumP += r.prob;
-    b.sumO += r.outcome;
-    b.n += 1;
-  }
-  return bins
-    .map((b, i) => ({
-      bucket: i,
-      label: bucketLabel(i),
-      n: b.n,
-      predictedMean: b.n ? b.sumP / b.n : 0,
-      observedFreq: b.n ? b.sumO / b.n : 0,
-    }))
-    .filter((b) => b.n > 0);
+  if (resolved.length === 0) return [];
+  return calibrationCurve(toSamples(resolved), { bins: BUCKET_COUNT }).map((bin) => {
+    const bucket = bucketIndex(bin.binMidpoint);
+    return {
+      bucket,
+      label: bucketLabel(bucket),
+      n: bin.count,
+      predictedMean: bin.meanPredicted,
+      observedFreq: bin.observedFrequency,
+    };
+  });
 }
 
 /** Brier score = mean((prob − outcome)²), 0 perfect … 0.25 = always-"50%", null if empty. */
 export function brierScore(resolved: Resolved[]): number | null {
-  if (resolved.length === 0) return null;
-  const s = resolved.reduce((acc, r) => acc + (r.prob - r.outcome) ** 2, 0);
-  return s / resolved.length;
+  return resolved.length === 0 ? null : scoreBrier(toSamples(resolved));
 }
 
 /** Expected Calibration Error = Σ (n_b/N)·|observed − predicted| over non-empty buckets, null if empty. */
 export function ece(resolved: Resolved[]): number | null {
-  if (resolved.length === 0) return null;
-  const curve = reliabilityCurve(resolved);
-  const n = resolved.length;
-  return curve.reduce((acc, b) => acc + (b.n / n) * Math.abs(b.observedFreq - b.predictedMean), 0);
+  return resolved.length === 0 ? null : expectedCalibrationError(toSamples(resolved), { bins: BUCKET_COUNT });
 }
