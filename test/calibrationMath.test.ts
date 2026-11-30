@@ -41,6 +41,13 @@ describe("brierScore", () => {
     assert.equal(round(brierScore([{ prob: 0.7, outcome: 1 }, { prob: 0.3, outcome: 0 }])!), 0.09);
     assert.equal(brierScore([{ prob: 0.5, outcome: 1 }])!, 0.25);
   });
+
+  it("rejects an out-of-range probability from a stored snapshot", () => {
+    const samples = [{ prob: 1.2, outcome: 0 as const }];
+    assert.throws(() => brierScore(samples), /samples\[0\]\.p/);
+    assert.throws(() => reliabilityCurve(samples), /samples\[0\]\.p/);
+    assert.throws(() => ece(samples), /samples\[0\]\.p/);
+  });
 });
 
 describe("ece", () => {
